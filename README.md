@@ -4,7 +4,7 @@
 
 ## 1. Scientific Motivation
 
-Centroid-based algorithms such as k-means (and the Euclidean-centroid "black hole" metaheuristic of Hatamlou) partition space with straight-line Voronoi boundaries. When data lie on curved, anisotropic or branching manifolds, those linear cuts slice through real structure.
+Centroid-based algorithms such as k-means (and the Euclidean-centroid "black hole" metaheuristic of Hatamlou) partition space with straight-line Voronoi boundaries. When data lie on curved, anisotropic or branching manifolds (smooth curves, ribbons or surfaces inside data space), those linear cuts slice through real structure.
 
 This project recasts a point cloud as a **potential-energy landscape** and as a **dynamical physical system**. Dense regions become wells and empty gaps become barriers. Density-warped geodesics, overdamped viscous drift and gravitational collapse then follow the dense ridges and isolate structure at several scales.
 
