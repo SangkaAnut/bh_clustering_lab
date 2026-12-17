@@ -22,7 +22,7 @@ $$U_{\mathrm{eff}}(\mathbf{x}) = -\ln \tilde{\rho}(\mathbf{x}), \qquad \rho(\mat
 
 Four pluggable engines live inside `UnifiedBlackHoleClusterer(engine=...)`:
 
-1. **Geodesic Black Hole (`engine="geodesic"`, default):** Weights neighbor-graph steps by inverse density, $ds = \tilde{\rho}(\mathbf{x})^{-\gamma}\,d\ell_{\mathrm{Euclid}}$, so paths naturally travel along dense ridges ("valley shortcuts") rather than jumping across empty voids. Prominent density peaks act as black hole sinks with an **event horizon** capture radius $r_{\mathrm{eh}}$.
+1. **Geodesic Black Hole (`engine="geodesic"`, default):** Weights neighbor-graph steps by inverse density, $ds = \tilde{\rho}(\mathbf{x})^{-\gamma}\,d\ell_{\mathrm{Euclid}}$, so paths travel along dense ridges ("valley shortcuts") rather than jumping across empty voids. Prominent density peaks act as black hole sinks, where $r_{\mathrm{eh}}$ sets the minimum Euclidean separation between distinct sinks (visual streamlines halt inside $0.35\,r_{\mathrm{eh}}$), as opposed to the sticky merge radius $r_{\mathrm{cap}}$ used by the `"viscous"` and `"newtonian"` engines.
 2. **Gaussian Viscous Well (`engine="viscous"`):** Particles have negligible inertia and drift slowly downhill at terminal velocity along $-\nabla U_{\mathrm{eff}}(\mathbf{x})$ until merging within capture radius $r_{\mathrm{cap}}$.
 3. **Newtonian Gravity (`engine="newtonian"`):** Points attract each other via softened $1/r^2$ gravity with cooling $G(t) = G_0 e^{-\alpha t/T}$, linear velocity drag $-k_{\mathrm{damp}}\mathbf{v}_i$, optional screening cutoff $r_{\mathrm{cutoff}}$, and inelastic merging inside $r_{\mathrm{cap}}$.
 4. **Hatamlou Black Hole Optimizer (`engine="hatamlou_bha"`):** A 2013 optimization heuristic that searches for $k$ Euclidean centroids using a "black hole" analogy—useful as a control showing that Euclidean centroid cuts still slice curved shapes just like k-means.
@@ -47,9 +47,9 @@ All tables live in `data/` as clean CSV files ready for `pd.read_csv(...)`:
 | `synthetic_anisotropic.csv` | 2D, 380 pts | `x1`, `x2` | `true_label` | Tight core + tilted valley + diffuse outer well |
 | `synthetic_y_bifurcation.csv` | 2D, 360 pts | `x1`, `x2` | `true_label` | Three connected branches converging into terminal sinks |
 | `synthetic_asymmetric_lineage.csv` | 2D, 380 pts | `x1`, `x2` | `true_label` | Sweeping C-arc + bifurcating trunk under automatic sink detection |
-| `synthetic_noise_bridges.csv` | 2D, 1,106 pts | `x1`, `x2`, `f_bridge` | `true_label` | Fixed-radius DBSCAN collapse (`f_bridge >= 0.18`) vs. geodesic sink prominence |
+| `synthetic_noise_bridges.csv` | 2D, 1,106 pts | `x1`, `x2` | `true_label`, `f_bridge` (bridge-fraction grouping column) | Fixed-radius DBSCAN collapse (`f_bridge >= 0.18`) vs. geodesic sink prominence |
 | `gaia_pleiades_kinematics.csv` | 3D, 1,500 stars | `pmra_scaled`, `pmdec_scaled`, `plx_scaled` | `source_id` (`int64`), `is_pleiades_hr24`, `bp_rp`, `abs_mag_g` | Co-moving open star cluster recovery + withheld HR main-sequence check |
-| `hematopoiesis_paul15_3d.csv` | 3D, 2,730 cells | `dc1`, `dc2`, `dc3` | `lineage_coarse`, `Gata1`, `Mpo`, `Irf8` | Branching blood-cell fates + withheld lineage marker check |
+| `hematopoiesis_paul15_3d.csv` (mouse bone-marrow myeloid/blood progenitors) | 3D, 2,730 cells | `dc1`, `dc2`, `dc3` | `lineage_coarse`, `Gata1`, `Mpo`, `Irf8` | Branching blood-cell fates + withheld lineage marker check |
 
 > **Important Scientific Caveats (Phase 3):**  
 > 1. Read Gaia `source_id` values strictly as `int64` or strings—never cast 19-digit IDs to `float64`.  
@@ -64,8 +64,8 @@ In **Phase 1**, all 2–3 team members work together on the shared Colab noteboo
 
 - **3-Student Team:**
   - **Student A (Baselines & Scoring Lead):** Benchmarks `KMeans`, `DBSCAN`, `MeanShift`, and `HatamlouBHA` across all tables and curates the ARI/NMI comparison tables.
-  - **Student B (Phase-Diagram & Stress-Test Lead):** Sweeps $(\sigma, r_{\mathrm{eh}})$ and noise levels, maps Shattered / Two-Well / Merged regimes, and verifies $\sigma_{\mathrm{crit}}$.
-  - **Student C (Real-Data & Trajectory Lead):** Runs the calibrated solvers on Gaia Pleiades (checking the withheld HR diagram) and 3D `paul15` hematopoiesis (checking withheld `Gata1`, `Mpo`, `Irf8` markers).
+  - **Student B (Phase-Diagram & Stress-Test Lead):** Sweeps $(\sigma, r_{\mathrm{eh}})$ and noise levels, maps Shattered, Resolved (Optimal), and Merged regimes, and verifies $\sigma_{\mathrm{crit}}$.
+  - **Student C (Real-Data & Trajectory Lead):** Runs the calibrated solvers on Gaia Pleiades (checking the withheld HR diagram) and 3D `paul15` mouse bone-marrow myeloid/blood progenitor hematopoiesis (checking withheld `Gata1`, `Mpo`, `Irf8` markers).
 - **2-Student Team:**
   - **Student 1:** Baselines (`KMeans`, `DBSCAN`, `MeanShift`, `HatamlouBHA`), $(\sigma, r_{\mathrm{eh}})$ phase diagrams, and $\sigma_{\mathrm{crit}}$ verification.
   - **Student 2:** Gaia Pleiades and 3D hematopoiesis benchmarks, withheld physical checks, and trajectory visualizations. Both co-author Phase 4.
@@ -77,6 +77,6 @@ In **Phase 1**, all 2–3 team members work together on the shared Colab noteboo
 | Milestone | 8-Week Target | 4-Week Target | Required Deliverable | Weight |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Toy Shapes & Trajectories** | Week 2 | Week 1 | Executed Colab cells comparing curved streamlines on `synthetic_moons.csv` and `synthetic_y_bifurcation.csv` against k-means and Hatamlou BHA | **20%** |
-| **2. Parameter Phase Diagram** | Week 4 | Week 2 | 2D $(\sigma, r_{\mathrm{eh}})$ heatmap labeling Shattered, Two-Well, and Merged regimes + empirical check of $\sigma_{\mathrm{crit}}$ | **25%** |
+| **2. Parameter Phase Diagram** | Week 4 | Week 2 | 2D $(\sigma, r_{\mathrm{eh}})$ heatmap labeling Shattered, Resolved (Optimal), and Merged regimes + empirical check of $\sigma_{\mathrm{crit}}$ | **25%** |
 | **3. Stars-to-Stem-Cells** | Week 6 | Week 3 | Gaia Pleiades recovery + withheld HR diagram, paired with 3D `paul15` clustering + withheld marker expression bars | **30%** |
 | **4. Failure-Mode Autopsy** | Week 8 | Week 4 | Noise-bridge sweep (`synthetic_noise_bridges.csv`) + unscreened vs. screened Newtonian Big Crunch demo + 2-page brief or 10-min talk | **25%** |

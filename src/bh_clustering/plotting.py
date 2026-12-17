@@ -11,19 +11,58 @@ from matplotlib.patches import Circle
 from .solvers import UnifiedBlackHoleClusterer, compute_kde_potential
 
 _PALETTE = [
-    "#1f77b4",
-    "#d95f02",
-    "#2ca02c",
-    "#7570b3",
-    "#e7298a",
-    "#66a61e",
-    "#a6761d",
+    "#0072B2",
+    "#D55E00",
+    "#009E73",
+    "#CC79A7",
+    "#E69F00",
+    "#56B4E9",
+    "#000000",
     "#666666",
 ]
+
+_MARKERS = ["o", "s", "^", "D", "v", "P", "X", "*"]
+_HATCHES = ["", "//", "..", "xx"]
 
 
 def _color_for_labels(labels: np.ndarray) -> list[str]:
     return [_PALETTE[int(lbl) % len(_PALETTE)] if lbl >= 0 else "#999999" for lbl in labels]
+
+
+def _scatter_by_label(
+    ax,
+    X: np.ndarray,
+    labels: np.ndarray,
+    s: float = 24,
+    alpha: float = 0.85,
+    edgecolors: str = "white",
+    linewidths: float = 0.3,
+) -> None:
+    """Scatter points with a high-contrast Okabe-Ito color and a distinct marker per label."""
+    labels = np.asarray(labels)
+    for lbl in sorted(np.unique(labels).tolist()):
+        mask = labels == lbl
+        if lbl < 0:
+            ax.scatter(
+                X[mask, 0],
+                X[mask, 1],
+                marker="x",
+                s=s,
+                color="#999999",
+                alpha=alpha,
+                linewidths=0.7,
+            )
+        else:
+            ax.scatter(
+                X[mask, 0],
+                X[mask, 1],
+                marker=_MARKERS[int(lbl) % len(_MARKERS)],
+                s=s,
+                color=_PALETTE[int(lbl) % len(_PALETTE)],
+                alpha=alpha,
+                edgecolors=edgecolors,
+                linewidths=linewidths,
+            )
 
 
 def plot_potential_and_trajectories_2d(
@@ -53,8 +92,7 @@ def plot_potential_and_trajectories_2d(
     cbar = fig.colorbar(cf, ax=ax, pad=0.02)
     cbar.set_label(r"Effective potential $U_{\mathrm{eff}}(\mathbf{x}) = -\ln \tilde{\rho}(\mathbf{x})$")
 
-    colors = _color_for_labels(model.labels_)
-    ax.scatter(X_arr[:, 0], X_arr[:, 1], c=colors, s=26, alpha=0.85, edgecolors="white", linewidths=0.3)
+    _scatter_by_label(ax, X_arr, model.labels_, s=26, alpha=0.85)
 
     if getattr(model, "trajectories_", None) is not None:
         traj = model.trajectories_
@@ -64,6 +102,13 @@ def plot_potential_and_trajectories_2d(
             ax.plot(traj[:, idx, 0], traj[:, idx, 1], color="#333333", alpha=0.25, linewidth=0.9)
 
     r_circle = getattr(model, "effective_r_eh_", None) or getattr(model, "effective_r_cap_", None) or 0.25
+    is_geodesic = (
+        getattr(model, "effective_r_eh_", None) is not None
+        and getattr(model, "engine", "") == "geodesic"
+    )
+    radius_label = (
+        r"Min sink spacing $r_{\mathrm{eh}}$" if is_geodesic else r"Capture radius $r_{\mathrm{cap}}$"
+    )
     if getattr(model, "sinks_", None) is not None:
         for s_idx, sink in enumerate(model.sinks_):
             ax.scatter(
@@ -86,6 +131,7 @@ def plot_potential_and_trajectories_2d(
                 edgecolor="black",
                 alpha=0.85,
                 zorder=5,
+                label=radius_label if s_idx == 0 else None,
             )
             ax.add_patch(circ)
 
@@ -108,28 +154,12 @@ def plot_voronoi_vs_geodesic_comparison(
     X_arr = np.asarray(X, dtype=np.float64)
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.8), facecolor="white")
 
-    axes[0].scatter(
-        X_arr[:, 0],
-        X_arr[:, 1],
-        c=_color_for_labels(labels_linear),
-        s=24,
-        alpha=0.85,
-        edgecolors="white",
-        linewidths=0.3,
-    )
+    _scatter_by_label(axes[0], X_arr, labels_linear, s=24, alpha=0.85)
     axes[0].set_title(linear_title)
     axes[0].set_xlabel("$x_1$")
     axes[0].set_ylabel("$x_2$")
 
-    axes[1].scatter(
-        X_arr[:, 0],
-        X_arr[:, 1],
-        c=_color_for_labels(model_physics.labels_),
-        s=24,
-        alpha=0.85,
-        edgecolors="white",
-        linewidths=0.3,
-    )
+    _scatter_by_label(axes[1], X_arr, model_physics.labels_, s=24, alpha=0.85)
     if getattr(model_physics, "trajectories_", None) is not None:
         traj = model_physics.trajectories_
         step = max(1, traj.shape[1] // 60)
@@ -160,7 +190,7 @@ def plot_phase_diagram_heatmap(
     ari_grid: np.ndarray,
     n_clusters_grid: np.ndarray,
     x_label: str = r"Smoothing width $\sigma$",
-    y_label: str = r"Event horizon $r_{\mathrm{eh}}$",
+    y_label: str = r"Min sink spacing $r_{\mathrm{eh}}$",
     sigma_crit: float | None = None,
     title: str = "Parameter Phase Diagram: ARI and Cluster Regimes",
 ) -> Figure:
@@ -171,19 +201,46 @@ def plot_phase_diagram_heatmap(
     nc = np.asarray(n_clusters_grid, dtype=np.float64)
 
     fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.8), facecolor="white")
-    extent = [xv.min(), xv.max(), yv.min(), yv.max()]
+    dx = float(xv[1] - xv[0]) * 0.5 if len(xv) > 1 else 0.5
+    dy = float(yv[1] - yv[0]) * 0.5 if len(yv) > 1 else 0.5
+    extent = [float(xv[0]) - dx, float(xv[-1]) + dx, float(yv[0]) - dy, float(yv[-1]) + dy]
 
     im0 = axes[0].imshow(ari, origin="lower", aspect="auto", extent=extent, cmap="viridis", vmin=0.0, vmax=1.0)
     axes[0].set_xlabel(x_label)
     axes[0].set_ylabel(y_label)
     axes[0].set_title("Adjusted Rand Index (ARI)")
-    fig.colorbar(im0, ax=axes[0], pad=0.02)
+    cbar0 = fig.colorbar(im0, ax=axes[0], pad=0.02); cbar0.set_label("Adjusted Rand Index (ARI)")
 
     im1 = axes[1].imshow(nc, origin="lower", aspect="auto", extent=extent, cmap="cividis")
     axes[1].set_xlabel(x_label)
     axes[1].set_ylabel(y_label)
     axes[1].set_title("Number of Discovered Sinks")
-    fig.colorbar(im1, ax=axes[1], pad=0.02)
+    cbar1 = fig.colorbar(im1, ax=axes[1], pad=0.02); cbar1.set_label("Discovered sink count")
+
+    if len(xv) <= 10:
+        axes[0].set_xticks(np.round(xv, 2))
+        axes[1].set_xticks(np.round(xv, 2))
+    if len(yv) <= 10:
+        axes[0].set_yticks(np.round(yv, 2))
+        axes[1].set_yticks(np.round(yv, 2))
+
+    if ari.shape[0] <= 10 and ari.shape[1] <= 10:
+        for i in range(ari.shape[0]):
+            for j in range(ari.shape[1]):
+                axes[0].text(
+                    float(xv[j]), float(yv[i]), f"{ari[i, j]:.2f}",
+                    color="black" if ari[i, j] > 0.55 else "white",
+                    fontsize=7.5, ha="center", va="center",
+                )
+    if nc.shape[0] <= 10 and nc.shape[1] <= 10:
+        nc_mid = 0.5 * (nc.min() + nc.max())
+        for i in range(nc.shape[0]):
+            for j in range(nc.shape[1]):
+                axes[1].text(
+                    float(xv[j]), float(yv[i]), f"{int(round(nc[i, j]))}",
+                    color="black" if nc[i, j] >= nc_mid else "white",
+                    fontsize=8.0, ha="center", va="center",
+                )
 
     if sigma_crit is not None:
         for ax in axes:
@@ -211,16 +268,20 @@ def plot_pleiades_kinematics_and_hr(
         df.loc[~is_member, "pmra"],
         df.loc[~is_member, "pmdec"],
         s=10,
-        color="#bbbbbb",
-        alpha=0.55,
+        marker="o",
+        color="#888888",
+        alpha=0.45,
         label="Field stars",
     )
     axes[0].scatter(
         df.loc[is_member, "pmra"],
         df.loc[is_member, "pmdec"],
-        s=18,
-        color="#1f77b4",
-        alpha=0.85,
+        s=20,
+        marker="s",
+        color="#0072B2",
+        alpha=0.88,
+        edgecolors="black",
+        linewidths=0.35,
         label="Captured cluster core",
     )
     axes[0].set_xlabel(r"$\mu_{\alpha*}$ (mas/yr)")
@@ -232,16 +293,20 @@ def plot_pleiades_kinematics_and_hr(
         df.loc[~is_member, "bp_rp"],
         df.loc[~is_member, "abs_mag_g"],
         s=10,
-        color="#bbbbbb",
+        marker="o",
+        color="#888888",
         alpha=0.45,
         label="Field stars",
     )
     axes[1].scatter(
         df.loc[is_member, "bp_rp"],
         df.loc[is_member, "abs_mag_g"],
-        s=18,
-        color="#d95f02",
+        s=20,
+        marker="s",
+        color="#D55E00",
         alpha=0.88,
+        edgecolors="black",
+        linewidths=0.35,
         label="Captured candidates",
     )
     axes[1].invert_yaxis()
@@ -291,15 +356,20 @@ def plot_hematopoiesis_3d_and_markers(
             means,
             width=width,
             label=marker,
-            color=_PALETTE[m_idx],
+            color=_PALETTE[m_idx % len(_PALETTE)],
+            edgecolor="#222222",
+            linewidth=0.7,
+            hatch=["", "//", ".."][m_idx % 3],
             alpha=0.9,
         )
+    ax3.axhline(0.0, color="#444444", linewidth=0.6)
+    ax3.set_ylim(bottom=0.0)
     ax3.set_xticks(x_pos)
     ax3.set_xticklabels([f"C{lbl}" for lbl in unique_lbls])
     ax3.set_ylabel("Mean log-expression")
     ax3.set_title("Withheld Lineage Markers")
     if markers:
-        ax3.legend(loc="best", frameon=True)
+        ax3.legend(frameon=True)
 
     fig.suptitle(title, y=1.01)
     fig.tight_layout()

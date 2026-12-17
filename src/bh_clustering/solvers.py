@@ -118,8 +118,8 @@ class UnifiedBlackHoleClusterer(BaseEstimator, ClusterMixin):
     gamma : float, default=1.75
         Density-warping exponent ``ds = rho_norm**(-gamma) * d_euclid`` in ``"geodesic"``.
     r_eh : float or None, default=None
-        Event horizon capture radius separating distinct sinks and halting trajectories
-        in ``"geodesic"``.
+        Minimum Euclidean separation between distinct sinks in ``"geodesic"``
+        (visual streamlines halt inside 0.35 * r_eh).
     n_sinks : int or None, default=None
         Fixed number of sinks to select in ``"geodesic"``. If ``None``, selected
         automatically by geodesic prominence thresholding.
@@ -142,7 +142,10 @@ class UnifiedBlackHoleClusterer(BaseEstimator, ClusterMixin):
     G0 : float, default=0.04
         Initial gravitational coupling constant for ``"newtonian"``.
     alpha_decay : float, default=2.0
-        Exponential gravitational cooling rate ``G(t) = G0 * exp(-alpha_decay * t / T)``.
+        Exponential gravitational cooling rate in
+        ``G(t) = G0 * exp(-alpha_decay * (step - 1) / n_steps)``, where
+        ``step = 1, ..., n_steps`` and ``n_steps`` plays the role of the total
+        cooling time ``T``.
     eps_soft : float, default=0.12
         Plummer softening length preventing ``1/r^2`` force singularities.
     k_damp : float, default=0.45
@@ -466,7 +469,7 @@ class UnifiedBlackHoleClusterer(BaseEstimator, ClusterMixin):
                 force = G_t * np.sum((mass_prod * inv_r3)[:, :, None] * diff, axis=1)
                 force -= float(self.k_damp) * r_vel
 
-                # Inertia scaling m^(-0.5) prevents runaway collapse into a single heavy core
+                # Heuristic m^(-0.5) scaling (between a = F and a = F/m); boosts both pull and -k_damp*v/m^0.5 drag on merged clumps
                 accel = force / np.power(r_mass[:, None], 0.5)
                 r_vel_new = r_vel + dt * accel
                 r_pos_new = r_pos + dt * r_vel_new

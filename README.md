@@ -31,7 +31,7 @@ $$
 | :--- | :--- | :--- |
 | `geodesic` (default) | Density-warped metric $`ds = \tilde\rho(\mathbf{x})^{-\gamma}\,d\ell_{\mathrm{Euclid}}`$ (default $`\gamma=1.75`$) on a $`k`$-NN graph. Shortest paths follow dense valleys to prominent density peaks, the "black hole sinks", each bounded by an event-horizon capture radius $`r_{\mathrm{eh}}`$. | Main instrument |
 | `viscous` | Overdamped, zero-inertia drift at terminal velocity along $`-\nabla U_{\mathrm{eff}}`$, with inelastic capture inside $`r_{\mathrm{cap}}`$. | Gradient-flow clustering |
-| `newtonian` | Plummer-softened $`1/r^2`$ attraction with cooling $`G(t)=G_0e^{-\alpha t/T}`$, drag $`-k_{\mathrm{damp}}\mathbf{v}_i`$, heuristic effective inertia $`\mathbf{a}_i=\mathbf{F}_i/m_i^{1/2}`$ (to stop heavy cores running away), momentum-conserving merging inside $`r_{\mathrm{cap}}`$, and an optional screening cutoff $`r_{\mathrm{cutoff}}`$. | N-body collapse and screening |
+| `newtonian` | Plummer-softened $`1/r^2`$ attraction with cooling $`G(t)=G_0e^{-\alpha t/T}`$, drag $`-k_{\mathrm{damp}}\mathbf{v}_i`$, heuristic effective inertia $`\mathbf{a}_i=\mathbf{F}_i/m_i^{1/2}`$, an empirical intermediate between $`\mathbf{a}_i=\mathbf{F}_i`$ and Newton's $`\mathbf{a}_i=\mathbf{F}_i/m_i`$ that scales both gravitational pull and velocity damping $`-k_{\mathrm{damp}}\mathbf{v}_i/m_i^{1/2}`$ by $`m_i^{1/2}`$ on merged clumps, momentum-conserving merging inside $`r_{\mathrm{cap}}`$, and an optional screening cutoff $`r_{\mathrm{cutoff}}`$. | N-body collapse and screening |
 | `hatamlou_bha` | 2013 optimization heuristic searching for $`k`$ Euclidean centroids. | Control: "black hole" naming without non-Euclidean geometry still gives straight-line cuts |
 
 ### Analytical saddle-merger prediction
@@ -63,6 +63,7 @@ All tables are in `data/` and load with `pandas.read_csv`. Labels and physical o
 - Read Gaia `source_id` as `int64` or string, never `float64`: 19-digit IDs lose precision.
 - Agreement with the Hunt & Reffert (2024) membership list measures consistency between two kinematic density selections. It does not prove every star is gravitationally bound.
 - The HR diagram plots $`G_{\mathrm{BP}}-G_{\mathrm{RP}}`$ against $`M_G=G+5\log_{10}(\varpi/100)`$ (parallax $`\varpi`$ in mas). It reuses the parallax, so it is a physical consistency check and not an independent observation.
+- Both `gaia_pleiades_kinematics.csv` and `hematopoiesis_paul15_3d.csv` shipped in `data/` are deterministic offline synthetic benchmarks, modeled on the structure and summary scales of Gaia DR3 / Hunt & Reffert (2024) and Paul et al. (2015) / Scanpy `X_diffmap[:, 1:4]`, so the notebooks run identically with no network access. Instructors can fetch and process the live archive and Scanpy datasets with `scripts/instructor_prepare_gaia_pleiades.py --mode live` and `scripts/instructor_prepare_hematopoiesis.py --mode live`.
 
 ## 4. Failure Modes and Evaluation
 
@@ -91,7 +92,7 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 | **Viscous Drift & Capture Radius ($`r_{\mathrm{cap}}`$)** | Slow honey-like downhill sliding along $`-\nabla U_{\mathrm{eff}}`$ (no momentum overshoot); particles coming within $`r_{\mathrm{cap}}`$ stick together like clay balls. |
 | **Streamlines** | Smooth trajectories drawn to help visualize how data points flow down potential valleys toward black-hole sinks. |
 | **Newtonian Screening ($`r_{\mathrm{cutoff}}`$) & Big Crunch** | Hard interaction cutoff $`r_{\mathrm{cutoff}}`$ limiting gravity reach; without screening (`r_cutoff=None`), long-range attraction collapses all clusters into one sink. |
-| **Heuristic Effective Inertia ($`\mathbf{a}_i = \mathbf{F}_i / m_i^{1/2}`$)** | Modified acceleration rule in `engine="newtonian"` (instead of standard $`\mathbf{F}_i/m_i`$) so heavy merged clumps pull gently instead of swallowing everything too fast. |
+| **Heuristic Effective Inertia ($`\mathbf{a}_i = \mathbf{F}_i / m_i^{1/2}`$)** | Empirical intermediate rule in `engine="newtonian"` between zero-inertia drift $`\mathbf{a}_i=\mathbf{F}_i`$ and Newton's second law $`\mathbf{a}_i=\mathbf{F}_i/m_i`$. Relative to Newton's rule, dividing by $`m_i^{1/2}`$ makes a merged clump ($`m_i>1`$) accelerate faster under gravity by $`m_i^{1/2}`$ and also feel $`m_i^{1/2}`$ stronger velocity damping $`-k_{\mathrm{damp}}\mathbf{v}_i/m_i^{1/2}`$. |
 
 ### Phase Diagrams, Statistics & Failure Modes
 
@@ -99,7 +100,7 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 | :--- | :--- |
 | **Phase Diagram & Regimes (Shattered / Optimal / Merged)** | 2D map in **parameter space** over $`(\sigma, r_{\mathrm{eh}})`$ showing where clusters shatter into tiny noise pockets, resolve cleanly, or merge into one well. |
 | **Critical Smoothing Scale ($`\sigma_{\mathrm{crit}}`$)** | Analytical threshold $`\sigma_{\mathrm{crit}} = \sqrt{(\Delta L/2)^2 - s_0^2}`$ where the midpoint flips from a separating hill (concave down) to a single bowl (concave up), merging two wells. |
-| **Statistical Moments (Mean, Variance, Skewness, Kurtosis)** | Measures of a cloud's center (1st), spread $`\sigma^2`$ (2nd), tilt/lopsidedness (3rd), and tail heaviness / extreme outliers (4th). |
+| **Statistical Moments (Mean, Variance, Skewness, Kurtosis)** | Measures of a cloud's center $`\mu`$ (1st), variance $`s^2`$ (2nd), skewness $`g_1`$ (3rd), and kurtosis $`\beta_2`$ with excess $`\kappa_{\mathrm{ex}}=\beta_2-3`$ (4th). |
 | **Anisotropic & Bifurcation** | **Anisotropic**: stretched or tilted differently along different axes; **Bifurcation**: a trunk splitting into distinct branches. |
 | **Percolation & Noise Bridge ($`f_{\mathrm{bridge}}`$)** | Sparse noisy points connecting separated clusters; above a critical bridge fraction $`f_{\mathrm{bridge}}`$, fixed-radius methods link separate groups into one. |
 
@@ -107,7 +108,7 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 
 | Term | Meaning |
 | :--- | :--- |
-| **Baseline & Phantom Calibration** | Testing standard algorithms on known synthetic datasets ("phantoms") to detect bias and failure modes before using real data. |
+| **Baseline Methods & Synthetic Phantoms** | A **baseline** is a reference comparison method (`KMeans`, `DBSCAN`, `MeanShift`, `HatamlouBHA`); a **phantom** is a synthetic dataset with a known ground-truth answer (`synthetic_*.csv`). Testing baselines on phantoms exposes bias and failure modes before real data. |
 | **Centroid & Voronoi Cut (`KMeans`, `HatamlouBHA`)** | Assigning each point to the nearest Euclidean center, producing straight perpendicular-bisector cuts that slice curved shapes. |
 | **`DBSCAN` & `MeanShift`** | `DBSCAN`: connects points within radius `eps` having at least `min_samples` neighbors; `MeanShift`: honey-like downhill drift to local density peaks. |
 | **`single_core_capture`** | Option in `engine="viscous"` that extracts only the **single densest** converged core as label `1` and leaves diffuse background points as `0` (used for the Pleiades). |
@@ -120,11 +121,11 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 
 | Term | Meaning |
 | :--- | :--- |
-| **Proper Motion (`pmra`, `pmdec`) & Parallax ($`\varpi`$, `mas`)** | Apparent angular motion across the sky (`mas/yr`) and distance indicator $`\varpi`$ in milliarcseconds (`mas`) measured by ESA's Gaia satellite. |
+| **Proper Motion (`pmra`, `pmdec`) & Parallax ($`\varpi`$, `mas`)** | Apparent angular motion across the sky (`mas/yr`) and distance indicator $`\varpi`$ in milliarcseconds (`mas`) measured by ESA's Gaia satellite, whose science observations ran from December 2013 to January 2025 (spacecraft retired March 2025). |
 | **Hertzsprung–Russell (HR) Diagram & Main Sequence** | Color ($`G_{\mathrm{BP}}-G_{\mathrm{RP}}`$) vs. absolute magnitude ($`M_G = G + 5\log_{10}(\varpi/100)`$) diagram (brighter stars have smaller/negative $`M_G`$ at the top), where same-age sibling stars form a tight diagonal band. |
-| **Hematopoiesis (`paul15`) & Diffusion Components (`dc1`–`dc3`)** | Process of bone-marrow stem cells differentiating into blood lineages, mapped in 3D diffusion-map coordinates `(dc1, dc2, dc3)`. |
-| **Lineage Marker Genes (`Gata1`, `Mpo`, `Irf8`)** | Genes selectively switched ON in Erythroid (`Gata1`), Myeloid/Neutrophil (`Mpo`), or Monocyte/DC (`Irf8`) fates, withheld to verify biological clusters. |
-| **Gene Log-Expression & Cell Acronyms (`MPP`, `GMP`, `DC`)** | **Log-expression**: log-scaled score of how strongly a cell turns a gene ON; `MPP` = Multipotent Progenitor (early stem cell), `GMP` = Granulocyte–Monocyte Progenitor, `DC` = Dendritic immune cell. |
+| **Hematopoiesis (`paul15`) & Diffusion Components (`dc1`–`dc3`)** | Mouse bone-marrow myeloid/blood progenitor cells differentiating into blood lineages, mapped in 3D diffusion-map coordinates `(dc1, dc2, dc3)`. |
+| **Lineage Marker Genes (`Gata1`, `Mpo`, `Irf8`)** | Marker genes switched ON in erythroid (`Gata1`), myeloid/neutrophil (`Mpo`), or monocyte/dendritic-cell (`Irf8`) fates, withheld to verify biological clusters. |
+| **Gene Log-Expression & Cell Acronyms (`MPP`, `GMP`, `DC`)** | **Log-expression**: log-scaled score of how strongly a cell turns a gene ON; `MPP` = early multipotent progenitor (blood progenitor, not a stem cell), `GMP` = granulocyte–monocyte progenitor (progenitors of neutrophils), `DC` = dendritic immune cell. |
 
 </details>
 
@@ -151,3 +152,25 @@ PYTHONPATH=src pytest -v
 ```
 
 The `--mode live` option refreshes the Gaia and `paul15` tables, and needs internet access plus `astroquery` and `scanpy`.
+
+## 7. References & Credits
+
+- Coifman, R. R., & Lafon, S. (2006). Diffusion maps. *Applied and Computational Harmonic Analysis*, 21(1), 5–30. https://doi.org/10.1016/j.acha.2006.04.006
+- Comaniciu, D., & Meer, P. (2002). Mean shift: A robust approach toward feature space analysis. *IEEE Transactions on Pattern Analysis and Machine Intelligence*, 24(5), 603–619. https://doi.org/10.1109/34.1000236
+- Ester, M., Kriegel, H.-P., Sander, J., & Xu, X. (1996). A density-based algorithm for discovering clusters in large spatial databases with noise. In *Proceedings of the Second International Conference on Knowledge Discovery and Data Mining (KDD-96)* (pp. 226–231). AAAI Press.
+- Event Horizon Telescope Collaboration, Akiyama, K., Alberdi, A., et al. (2019). First M87 Event Horizon Telescope Results. I. The Shadow of the Supermassive Black Hole. *The Astrophysical Journal Letters*, 875(1), L1. https://doi.org/10.3847/2041-8213/ab0ec7
+- Gaia Collaboration, Prusti, T., de Bruijne, J. H. J., et al. (2016). The *Gaia* mission. *Astronomy & Astrophysics*, 595, A1. https://doi.org/10.1051/0004-6361/201629272
+- Gaia Collaboration, Vallenari, A., Brown, A. G. A., et al. (2023). *Gaia* Data Release 3. Summary of the content and survey properties. *Astronomy & Astrophysics*, 674, A1. https://doi.org/10.1051/0004-6361/202243940
+- Haghverdi, L., Buettner, F., & Theis, F. J. (2015). Diffusion maps for high-dimensional single-cell analysis of differentiation data. *Bioinformatics*, 31(18), 2989–2998. https://doi.org/10.1093/bioinformatics/btv325
+- Hatamlou, A. (2013). Black hole: A new heuristic optimization approach for data clustering. *Information Sciences*, 222, 175–184. https://doi.org/10.1016/j.ins.2012.08.023
+- Hunt, E. L., & Reffert, S. (2024). Improving the open cluster census. III. Using cluster masses, radii, and dynamics to create a cleaned open cluster catalogue. *Astronomy & Astrophysics*, 686, A42. https://doi.org/10.1051/0004-6361/202348662
+- Jacomy, M., Venturini, T., Heymann, S., & Bastian, M. (2014). ForceAtlas2, a continuous graph layout algorithm for handy network visualization designed for the Gephi software. *PLOS ONE*, 9(6), e98679. https://doi.org/10.1371/journal.pone.0098679
+- Paul, F., Arkin, Y., Giladi, A., et al. (2015). Transcriptional heterogeneity and lineage commitment in myeloid progenitors. *Cell*, 163(7), 1663–1677. https://doi.org/10.1016/j.cell.2015.11.013
+- Pedregosa, F., Varoquaux, G., Gramfort, A., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+- Wolf, F. A., Angerer, P., & Theis, F. J. (2018). SCANPY: large-scale single-cell gene expression data analysis. *Genome Biology*, 19, 15. https://doi.org/10.1186/s13059-017-1382-0
+
+**Data note:** both `gaia_pleiades_kinematics.csv` and `hematopoiesis_paul15_3d.csv` shipped in `data/` are deterministic offline synthetic benchmarks modeled on Gaia DR3 / Hunt & Reffert (2024) and Paul et al. (2015) / Scanpy `X_diffmap[:, 1:4]`; the `--mode live` instructor scripts fetch and process the live archive and Scanpy datasets.
+
+**Workflow & Documentation Acknowledgments:**
+
+- Kassis, T., Agarwal, V., He, Y., Patel, D., & Brueckner, A. M. (2026). Scientific Agent Skills: A Library of Procedural Knowledge for Research Agents. arXiv:2609.00065. https://doi.org/10.48550/arXiv.2609.00065
