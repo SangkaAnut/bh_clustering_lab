@@ -74,8 +74,8 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 
 ## 5. Terminology and Jargon Guide
 
-<details open>
-<summary><b>Terminology &amp; Jargon Reference (click to collapse)</b></summary>
+<details>
+<summary><b>Terminology &amp; Jargon Reference (click to expand)</b></summary>
 
 ### Physics & Potential-Landscape Concepts
 
@@ -84,22 +84,22 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 | **Data / Feature Space (and Ambient Space)** | Coordinate grid where each axis is one measured variable (e.g., `(x1, x2)`, star motions, or cell coordinates) and each dot is one data point; **ambient space** is the full surrounding coordinate box containing a curved shape. |
 | **Manifold** | A smooth curved line, ribbon, or surface sitting inside higher-dimensional data space—like a bent wire or curved sheet of paper in 3D, or Earth's surface (which looks flat up close even though it curves overall). |
 | **Parameter Space** | A map whose axes are the algorithm's tunable knobs—such as $`(\sigma, r_{\mathrm{eh}})`$—where every point is one combination of knob settings (**not** a data point), used to draw phase diagrams. |
-| **Effective Potential ($`U_{\mathrm{eff}}`$)** | Dimensionless energy landscape $`U_{\mathrm{eff}}(\mathbf{x}) = -\ln(\tilde{\rho}(\mathbf{x}) + 10^{-12})`$ where dense regions form deep wells and gaps form barriers. |
+| **Effective Potential ($`U_{\mathrm{eff}}`$)** | Energy landscape $`U_{\mathrm{eff}}(\mathbf{x}) = -\ln(\tilde{\rho}(\mathbf{x}) + 10^{-12})`$. Taking $`-\ln`$ flips high-density peaks ($`\tilde{\rho} \approx 1`$) into deep bowls ($`U_{\mathrm{eff}} \approx 0`$) and turns Gaussian bells into simple parabola-like wells, while empty gaps become tall hills. |
 | **Kernel Density Estimation (KDE) & $`\sigma`$** | Replacing each point with a Gaussian bump of smoothing width $`\sigma`$ to estimate local density $`\rho(\mathbf{x})`$. |
-| **Geodesic (Density-Warped Metric)** | Shortest path along the weighted metric $`ds = \tilde{\rho}(\mathbf{x})^{-\gamma}\,d\ell_{\mathrm{Euclid}}`$, favoring valley shortcuts through dense regions over crossing empty gaps. |
+| **Geodesic (Density-Warped Metric)** | Shortest path using travel cost $`ds = \tilde{\rho}(\mathbf{x})^{-\gamma}\,d\ell_{\mathrm{Euclid}}`$: dense data valleys act like fast **paved highways** (low cost), while empty gaps act like **deep mud** (huge cost), forcing routes to stay inside curved clusters. |
 | **Black Hole Sink & Event Horizon ($`r_{\mathrm{eh}}`$)** | Prominent local density peak acting as a cluster attractor, with $`r_{\mathrm{eh}}`$ setting the minimum separation between distinct sinks. |
-| **Viscous Drift & Capture Radius ($`r_{\mathrm{cap}}`$)** | Overdamped (zero-inertia) motion downhill along $`-\nabla U_{\mathrm{eff}}`$; particles within $`r_{\mathrm{cap}}`$ merge inelastically. |
-| **Streamlines** | Smooth trajectories showing how data points flow down potential valleys toward black-hole sinks. |
-| **Newtonian Screening ($`r_{\mathrm{cutoff}}`$) & Big Crunch** | Hard interaction cutoff $`r_{\mathrm{cutoff}}`$ limiting gravity range; without screening (`r_cutoff=None`), long-range attraction collapses all clusters into one sink. |
-| **Heuristic Effective Inertia ($`\mathbf{a}_i = \mathbf{F}_i / m_i^{1/2}`$)** | Modified acceleration rule in `engine="newtonian"` (instead of $`\mathbf{F}_i/m_i`$) to prevent heavy merged cores from dominating too fast. |
+| **Viscous Drift & Capture Radius ($`r_{\mathrm{cap}}`$)** | Slow honey-like downhill sliding along $`-\nabla U_{\mathrm{eff}}`$ (no momentum overshoot); particles coming within $`r_{\mathrm{cap}}`$ stick together like clay balls. |
+| **Streamlines** | Smooth trajectories drawn to help visualize how data points flow down potential valleys toward black-hole sinks. |
+| **Newtonian Screening ($`r_{\mathrm{cutoff}}`$) & Big Crunch** | Hard interaction cutoff $`r_{\mathrm{cutoff}}`$ limiting gravity reach; without screening (`r_cutoff=None`), long-range attraction collapses all clusters into one sink. |
+| **Heuristic Effective Inertia ($`\mathbf{a}_i = \mathbf{F}_i / m_i^{1/2}`$)** | Modified acceleration rule in `engine="newtonian"` (instead of standard $`\mathbf{F}_i/m_i`$) so heavy merged clumps pull gently instead of swallowing everything too fast. |
 
 ### Phase Diagrams, Statistics & Failure Modes
 
 | Term | Meaning |
 | :--- | :--- |
 | **Phase Diagram & Regimes (Shattered / Optimal / Merged)** | 2D map in **parameter space** over $`(\sigma, r_{\mathrm{eh}})`$ showing where clusters shatter into tiny noise pockets, resolve cleanly, or merge into one well. |
-| **Critical Smoothing Scale ($`\sigma_{\mathrm{crit}}`$)** | Analytical threshold $`\sigma_{\mathrm{crit}} = \sqrt{(\Delta L/2)^2 - s_0^2}`$ where the midpoint potential barrier flips from hill to bowl and two wells merge. |
-| **Statistical Moments (Mean, Variance, Skewness, Kurtosis)** | Measures of a cloud's center (1st), width $`\sigma^2`$ (2nd), asymmetry (3rd), and tail heaviness (4th). |
+| **Critical Smoothing Scale ($`\sigma_{\mathrm{crit}}`$)** | Analytical threshold $`\sigma_{\mathrm{crit}} = \sqrt{(\Delta L/2)^2 - s_0^2}`$ where the midpoint flips from a separating hill (concave down) to a single bowl (concave up), merging two wells. |
+| **Statistical Moments (Mean, Variance, Skewness, Kurtosis)** | Measures of a cloud's center (1st), spread $`\sigma^2`$ (2nd), tilt/lopsidedness (3rd), and tail heaviness / extreme outliers (4th). |
 | **Anisotropic & Bifurcation** | **Anisotropic**: stretched or tilted differently along different axes; **Bifurcation**: a trunk splitting into distinct branches. |
 | **Percolation & Noise Bridge ($`f_{\mathrm{bridge}}`$)** | Sparse noisy points connecting separated clusters; above a critical bridge fraction $`f_{\mathrm{bridge}}`$, fixed-radius methods link separate groups into one. |
 
@@ -109,10 +109,11 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 | :--- | :--- |
 | **Baseline & Phantom Calibration** | Testing standard algorithms on known synthetic datasets ("phantoms") to detect bias and failure modes before using real data. |
 | **Centroid & Voronoi Cut (`KMeans`, `HatamlouBHA`)** | Assigning each point to the nearest Euclidean center, producing straight perpendicular-bisector cuts that slice curved shapes. |
-| **`DBSCAN` & `MeanShift`** | `DBSCAN`: density chaining within radius `eps` (`min_samples` neighbors); `MeanShift`: hill-climbing / viscous drift to local density peaks. |
+| **`DBSCAN` & `MeanShift`** | `DBSCAN`: connects points within radius `eps` having at least `min_samples` neighbors; `MeanShift`: honey-like downhill drift to local density peaks. |
+| **`single_core_capture`** | Option in `engine="viscous"` that extracts only the **single densest** converged core as label `1` and leaves diffuse background points as `0` (used for the Pleiades). |
 | **$`k`$-NN Graph** | Network connecting each data point to its $`k`$ closest neighbors so shortest paths can follow curved data manifolds. |
 | **ARI (Adjusted Rand Index)** | Pairwise clustering accuracy adjusted for chance (`1.0` = perfect match, `~0.0` = random), invariant to swapping cluster ID numbers. |
-| **NMI (Normalized Mutual Information)** | Information-theoretic overlap between predicted and true groups (`1.0` = identical, `0.0` = independent), also invariant to label permutation. |
+| **NMI (Normalized Mutual Information)** | Measures how reliably knowing a point's predicted cluster lets you predict its true group (`1.0` = exact match, `0.0` = random/independent), invariant to label swaps. |
 | **Withheld Validation** | Independent labels, HR-diagram properties, or marker genes excluded during clustering and checked only afterward. |
 
 ### Real-Data Domains: Astrophysics & Single-Cell Biology
@@ -120,9 +121,10 @@ Clusterings are scored against withheld labels with the Adjusted Rand Index (ARI
 | Term | Meaning |
 | :--- | :--- |
 | **Proper Motion (`pmra`, `pmdec`) & Parallax ($`\varpi`$, `mas`)** | Apparent angular motion across the sky (`mas/yr`) and distance indicator $`\varpi`$ in milliarcseconds (`mas`) measured by ESA's Gaia satellite. |
-| **Hertzsprung–Russell (HR) Diagram & Main Sequence** | Color ($`G_{\mathrm{BP}}-G_{\mathrm{RP}}`$) vs. absolute magnitude ($`M_G = G + 5\log_{10}(\varpi/100)`$) diagram where co-eval cluster stars form a tight main-sequence curve. |
+| **Hertzsprung–Russell (HR) Diagram & Main Sequence** | Color ($`G_{\mathrm{BP}}-G_{\mathrm{RP}}`$) vs. absolute magnitude ($`M_G = G + 5\log_{10}(\varpi/100)`$) diagram (brighter stars have smaller/negative $`M_G`$ at the top), where same-age sibling stars form a tight diagonal band. |
 | **Hematopoiesis (`paul15`) & Diffusion Components (`dc1`–`dc3`)** | Process of bone-marrow stem cells differentiating into blood lineages, mapped in 3D diffusion-map coordinates `(dc1, dc2, dc3)`. |
-| **Lineage Marker Genes (`Gata1`, `Mpo`, `Irf8`)** | Genes selectively expressed in Erythroid (`Gata1`), Myeloid/Neutrophil (`Mpo`), or Monocyte/DC (`Irf8`) fates, withheld to verify biological clusters. |
+| **Lineage Marker Genes (`Gata1`, `Mpo`, `Irf8`)** | Genes selectively switched ON in Erythroid (`Gata1`), Myeloid/Neutrophil (`Mpo`), or Monocyte/DC (`Irf8`) fates, withheld to verify biological clusters. |
+| **Gene Log-Expression & Cell Acronyms (`MPP`, `GMP`, `DC`)** | **Log-expression**: log-scaled score of how strongly a cell turns a gene ON; `MPP` = Multipotent Progenitor (early stem cell), `GMP` = Granulocyte–Monocyte Progenitor, `DC` = Dendritic immune cell. |
 
 </details>
 
