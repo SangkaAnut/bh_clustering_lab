@@ -1,5 +1,7 @@
 # Exploring Data Landscapes with Black Hole and Gravitational Clustering
 
+🌐 **Language:** **English** | [🇹🇭 ภาษาไทย (README.th.md)](README.th.md)
+
 ## 1. Scientific Motivation
 
 Centroid-based algorithms such as k-means (and the Euclidean-centroid "black hole" metaheuristic of Hatamlou) partition space with straight-line Voronoi boundaries. When data lie on curved, anisotropic or branching manifolds, those linear cuts slice through real structure.
